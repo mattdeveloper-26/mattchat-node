@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MatChat Real-Time</title>
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+</head>
+<body>
+<div class="chat-app">
+
+  <div class="chat-header">
+    <h3>MatChat Real-Time</h3>
+  </div>
+
+  <div class="chat-body" id="chatBody"></div>
+
+  <div class="chat-input">
+    <textarea id="msgInput" placeholder="Escribe un mensaje..."></textarea>
+    <button id="sendBtn">Enviar</button>
+    <button id="audioBtn">🎤</button>
+    <button id="ubicBtn">📍</button>
+  </div>
+
+</div>
+
+<script>
+const socket = io();
+let userName = prompt("Ingresa tu nombre de usuario") || "Usuario";
+
+const chatBody = document.getElementById("chatBody");
+const msgInput = document.getElementById("msgInput");
+const sendBtn = document.getElementById("sendBtn");
+const audioBtn = document.getElementById("audioBtn");
+const ubicBtn = document.getElementById("ubicBtn");
+
+function addMessage(html, type="received") {
+  const msgDiv = document.createElement("div");
+  msgDiv.className = `message ${type}`;
+  msgDiv.innerHTML = html;
+  chatBody.appendChild(msgDiv);
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+// Enviar texto
+sendBtn.addEventListener("click", () => {
+  if(!msgInput.value.trim()) return;
+  addMessage(`<b>${userName}:</b> ${msgInput.value}, "sent"`);
+  socket.emit("mensaje", { usuario: userName, texto: msgInput.value });
+  msgInput.value = "";
+});
+
+socket.on("mensaje", data => {
+  addMessage(`<b>${data.usuario}:</b> ${data.texto}, "received"`);
+});
+
+// Audio
+let mediaRecorder;
+let audioChunks = [];
+
+audioBtn.addEventListener("click", async () => {
+  if (!mediaRecorder || mediaRecorder.state === "inactive") {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    mediaRecorder = new MediaRecorder(stream);
+
+    mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+
+    mediaRecorder.onstop = () => {
+      const audioBlob = new Blob(audioChunks, { type: 'audio/mp3' });
+      audioChunks = [];
+
+      const reader = new FileReader();
+      reader.readAsDataURL(audioBlob);
+      reader.onloadend = () => {
+        socket.emit("nuevo-audio", { audio: reader.result, usuario: userName });
+        addMessage(`<b>${userName}:</b> <audio controls src="${reader.result}"></audio>, "sent"`);
+      };
+    }
+
+    mediaRecorder.start();
+    audioBtn.textContent = "⏹️"; // Cambiar a stop
+  } else if (mediaRecorder.state === "recording") {
+    mediaRecorder.stop();
+    audioBtn.textContent = "🎤"; // Cambiar a mic
+  }
+});
+
+socket.on("nuevo-audio", data => {
+  addMessage(`<b>${data.usuario}:</b> <audio controls src="${data.audio}"></audio>, "received"`);
+});
+
+// Ubicación
+ubicBtn.addEventListener("click", () => {
+  navigator.geolocation.getCurrentPosition(pos => {
+    const { latitude, longitude } = pos.coords;
+    socket.emit("ubicacion", { usuario: userName, latitude, longitude });
+    addLocation(userName, latitude, longitude, "sent");
+  });
+});
+
+socket.on("ubicacion", data => {
+  addLocation(data.usuario, data.latitude, data.longitude, "received");
+});
+
+function addLocation(usuario, lat, lng, type) {
+  const id = `map-${Date.now()}`;
+  addMessage(`
+    <b>${usuario} compartió su ubicación:</b>
+    <div id="${id}" style="width:200px; height:150px;"></div>
+  `, type);
+
+  const map = L.map(id).setView([lat, lng], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© OpenStreetMap contributors'
+  }).addTo(map);
+  L.marker([lat, lng]).addTo(map);
+}
+</script>
+
+</body>
+</html>

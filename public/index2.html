@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>MatChat Test</title>
+  <style>
+    body {
+      font-family: Arial;
+      background: #f2f2f2;
+      margin: 0;
+      padding: 20px;
+    }
+
+    #chat {
+      background: white;
+      height: 400px;
+      overflow-y: auto;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 10px;
+    }
+
+    .message {
+      margin-bottom: 8px;
+    }
+
+    #typing {
+      font-size: 12px;
+      color: gray;
+      height: 18px;
+    }
+
+    #form {
+      display: flex;
+      gap: 5px;
+    }
+
+    #message {
+      flex: 1;
+      padding: 8px;
+    }
+
+    button {
+      padding: 8px 15px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <h2>MatChat Node Test</h2>
+
+  <div id="chat"></div>
+  <div id="typing"></div>
+
+  <form id="form">
+    <input id="message" autocomplete="off" placeholder="Escribí un mensaje..." />
+    <button>Enviar</button>
+  </form>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    const username = prompt("Tu nombre:");
+
+    const form = document.getElementById("form");
+    const input = document.getElementById("message");
+    const chat = document.getElementById("chat");
+    const typingDiv = document.getElementById("typing");
+
+    let typing = false;
+    let timeout = null;
+
+    // Enviar mensaje
+    form.addEventListener("submit", function(e) {
+      e.preventDefault();
+      if (input.value) {
+        socket.emit("chat message", {
+          user: username,
+          text: input.value
+        });
+        input.value = "";
+        socket.emit("stop typing");
+      }
+    });
+
+    // Mostrar mensaje
+    socket.on("chat message", function(data) {
+      const div = document.createElement("div");
+      div.classList.add("message");
+      div.innerHTML = "<strong>" + data.user + ":</strong> " + data.text;
+      chat.appendChild(div);
+      chat.scrollTop = chat.scrollHeight;
+    });
+
+    // Detectar escritura
+    input.addEventListener("input", () => {
+      if (!typing) {
+        typing = true;
+        socket.emit("typing", username);
+      }
+
+      clearTimeout(timeout);
+
+      timeout = setTimeout(() => {
+        typing = false;
+        socket.emit("stop typing");
+      }, 1000);
+    });
+
+    // Mostrar "está escribiendo"
+    socket.on("typing", (name) => {
+      typingDiv.innerText = name + " está escribiendo...";
+    });
+
+    socket.on("stop typing", () => {
+      typingDiv.innerText = "";
+    });
+  </script>
+
+</body>
+</html>

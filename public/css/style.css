@@ -1,0 +1,69 @@
+body {
+  margin: 0;
+  font-family: sans-serif;
+  background: #eee;
+}
+
+.chat-app {
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  border: 1px solid #ccc;
+  background: #fff;
+}
+
+.chat-header {
+  padding: 10px;
+  background: #25D366;
+  color: #fff;
+  text-align: center;
+  font-weight: bold;
+}
+
+.chat-body {
+  flex: 1;
+  padding: 10px;
+  overflow-y: auto;
+}
+
+.message {
+  padding: 5px 10px;
+  margin: 5px 0;
+  border-radius: 8px;
+}
+
+.message.sent {
+  background: #DCF8C6;
+  align-self: flex-end;
+}
+
+.message.received {
+  background: #fff;
+  align-self: flex-start;
+}
+
+.chat-input {
+  display: flex;
+  gap: 5px;
+  padding: 10px;
+  background: #f0f0f0;
+}
+
+.chat-input textarea {
+  flex: 1;
+  resize: none;
+  padding: 5px;
+}
+
+.chat-input button {
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+audio {
+  display: block;
+  margin-top: 5px;
+  width: 100%;
+}
